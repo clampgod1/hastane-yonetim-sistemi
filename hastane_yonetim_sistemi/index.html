@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hastane Yönetim Sistemi</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #0f1117;
+    --surface:  #181c27;
+    --card:     #1e2333;
+    --border:   #2a2f42;
+    --accent:   #4f8ef7;
+    --accent2:  #34d399;
+    --accent3:  #f87171;
+    --accent4:  #fbbf24;
+    --text:     #e2e8f0;
+    --muted:    #64748b;
+    --radius:   12px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── SIDEBAR ── */
+  .layout { display: flex; min-height: 100vh; }
+
+  .sidebar {
+    width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 28px 0;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .logo {
+    padding: 0 24px 28px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; margin-bottom: 10px;
+  }
+  .logo h1 { font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--text); }
+  .logo p  { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .nav-group { padding: 0 12px; margin-bottom: 8px; }
+  .nav-label {
+    font-size: 10px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--muted);
+    padding: 0 12px; margin-bottom: 6px;
+  }
+  .nav-btn {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; padding: 10px 12px; border: none;
+    background: transparent; color: var(--muted);
+    border-radius: 8px; cursor: pointer;
+    font-family: inherit; font-size: 13.5px; font-weight: 500;
+    transition: all .15s; text-align: left;
+  }
+  .nav-btn .icon { font-size: 16px; width: 20px; text-align: center; }
+  .nav-btn:hover  { background: var(--card); color: var(--text); }
+  .nav-btn.active { background: rgba(79,142,247,.12); color: var(--accent); }
+
+  /* ── MAIN ── */
+  .main {
+    margin-left: 240px;
+    flex: 1;
+    padding: 32px;
+    min-height: 100vh;
+  }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .page-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .page-header h2 { font-size: 22px; font-weight: 600; }
+  .page-header p  { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+  /* ── STATS (dashboard) ── */
+  .stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+  }
+  .stat-card .label { font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 8px; }
+  .stat-card .value { font-size: 32px; font-weight: 600; font-family: 'DM Mono'; }
+  .stat-card .sub   { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .c-blue   { color: var(--accent); }
+  .c-green  { color: var(--accent2); }
+  .c-red    { color: var(--accent3); }
+  .c-yellow { color: var(--accent4); }
+
+  /* ── TABLE ── */
+  .table-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .table-header {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .table-header h3 { font-size: 14px; font-weight: 600; }
+  .table-header p  { font-size: 12px; color: var(--muted); }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    padding: 11px 16px;
+    background: var(--surface);
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .05em; color: var(--muted);
+    text-align: left; border-bottom: 1px solid var(--border);
+  }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,.025); }
+  tbody td { padding: 12px 16px; font-size: 13.5px; }
+
+  .badge {
+    display: inline-block; padding: 3px 9px;
+    border-radius: 20px; font-size: 11px; font-weight: 600;
+  }
+  .badge-blue   { background: rgba(79,142,247,.15); color: var(--accent); }
+  .badge-green  { background: rgba(52,211,153,.15); color: var(--accent2); }
+  .badge-red    { background: rgba(248,113,113,.15); color: var(--accent3); }
+  .badge-yellow { background: rgba(251,191,36,.15);  color: var(--accent4); }
+  .badge-purple { background: rgba(167,139,250,.15); color: #a78bfa; }
+
+  .btn-del {
+    background: rgba(248,113,113,.1); color: var(--accent3);
+    border: 1px solid rgba(248,113,113,.2);
+    padding: 5px 12px; border-radius: 6px;
+    font-size: 12px; font-weight: 500; cursor: pointer;
+    font-family: inherit; transition: all .15s;
+  }
+  .btn-del:hover { background: rgba(248,113,113,.2); }
+
+  /* ── ADD BUTTON ── */
+  .btn-add {
+    background: var(--accent); color: #fff;
+    border: none; padding: 9px 18px; border-radius: 8px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: inherit; transition: opacity .15s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn-add:hover { opacity: .85; }
+
+  /* ── MODAL ── */
+  .modal-bg {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.6); backdrop-filter: blur(4px);
+    z-index: 100; align-items: center; justify-content: center;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 32px;
+    width: 480px; max-width: 95vw;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal h3 { font-size: 16px; font-weight: 600; margin-bottom: 20px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-grid.full { grid-template-columns: 1fr; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.span2 { grid-column: span 2; }
+  label { font-size: 12px; font-weight: 500; color: var(--muted); }
+  input, select, textarea {
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); padding: 9px 12px; border-radius: 8px;
+    font-family: inherit; font-size: 13.5px;
+    transition: border-color .15s; outline: none;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 72px; }
+  select option { background: var(--card); }
+
+  .modal-actions { display: flex; gap: 10px; margin-top: 22px; justify-content: flex-end; }
+  .btn-cancel {
+    background: var(--surface); color: var(--muted);
+    border: 1px solid var(--border); padding: 9px 18px;
+    border-radius: 8px; font-size: 13px; font-weight: 500;
+    cursor: pointer; font-family: inherit;
+  }
+  .btn-save {
+    background: var(--accent); color: #fff; border: none;
+    padding: 9px 20px; border-radius: 8px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: inherit; transition: opacity .15s;
+  }
+  .btn-save:hover { opacity: .85; }
+
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 20px;
+    font-size: 13px; font-weight: 500;
+    box-shadow: 0 8px 32px rgba(0,0,0,.4);
+    transform: translateY(80px); opacity: 0;
+    transition: all .3s; z-index: 200;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.ok   { border-left: 3px solid var(--accent2); }
+  .toast.err  { border-left: 3px solid var(--accent3); }
+
+  .empty { padding: 48px; text-align: center; color: var(--muted); font-size: 14px; }
+
+  /* ── DASHBOARD QUICK TABLE ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">🏥</div>
+      <h1>Hastane Yönetim Sistemi</h1>
+      <p>BLM2058 — 25290935 &amp; 25291009</p>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Genel</div>
+      <button class="nav-btn active" onclick="goPage('dashboard')">
+        <span class="icon">📊</span> Dashboard
+      </button>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Tablolar</div>
+      <button class="nav-btn" onclick="goPage('hastalar')">
+        <span class="icon">👤</span> Hastalar
+      </button>
+      <button class="nav-btn" onclick="goPage('doktorlar')">
+        <span class="icon">👨‍⚕️</span> Doktorlar
+      </button>
+      <button class="nav-btn" onclick="goPage('hemsireler')">
+        <span class="icon">👩‍⚕️</span> Hemşireler
+      </button>
+      <button class="nav-btn" onclick="goPage('muayeneler')">
+        <span class="icon">📋</span> Muayeneler
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+      <div class="page-header">
+        <div>
+          <h2>Dashboard</h2>
+          <p>Genel istatistikler</p>
+        </div>
+      </div>
+      <div class="stats" id="stats-grid">
+        <div class="stat-card"><div class="label">Toplam Hasta</div><div class="value c-blue" id="stat-hasta">—</div></div>
+        <div class="stat-card"><div class="label">Toplam Doktor</div><div class="value c-green" id="stat-doktor">—</div></div>
+        <div class="stat-card"><div class="label">Toplam Hemşire</div><div class="value c-yellow" id="stat-hemsire">—</div></div>
+        <div class="stat-card"><div class="label">Toplam Muayene</div><div class="value c-red" id="stat-muayene">—</div></div>
+      </div>
+
+      <div class="two-col">
+        <div class="table-wrap">
+          <div class="table-header"><div><h3>Son Muayeneler</h3><p>En güncel 5 kayıt</p></div></div>
+          <table>
+            <thead><tr><th>Tarih</th><th>Hasta</th><th>Tanı</th></tr></thead>
+            <tbody id="dash-muayene"></tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <div class="table-header"><div><h3>Hastalar (Son 5)</h3><p></p></div></div>
+          <table>
+            <thead><tr><th>Ad Soyad</th><th>Kan Grubu</th><th>Bölüm</th></tr></thead>
+            <tbody id="dash-hasta"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- HASTALAR -->
+    <div id="page-hastalar" class="page">
+      <div class="page-header">
+        <div><h2>Hastalar</h2><p id="hasta-count">Yükleniyor…</p></div>
+        <button class="btn-add" onclick="openModal('hasta')">+ Yeni Hasta</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>TC</th><th>Ad Soyad</th><th>Doğum</th><th>Cinsiyet</th><th>Kan Grubu</th><th>Telefon</th><th>Bölüm</th><th></th></tr></thead>
+          <tbody id="tbl-hastalar"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- DOKTORLAR -->
+    <div id="page-doktorlar" class="page">
+      <div class="page-header">
+        <div><h2>Doktorlar</h2><p id="doktor-count">Yükleniyor…</p></div>
+        <button class="btn-add" onclick="openModal('doktor')">+ Yeni Doktor</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Unvan & Ad Soyad</th><th>Uzmanlık</th><th></th></tr></thead>
+          <tbody id="tbl-doktorlar"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- HEMŞİRELER -->
+    <div id="page-hemsireler" class="page">
+      <div class="page-header">
+        <div><h2>Hemşireler</h2><p id="hemsire-count">Yükleniyor…</p></div>
+        <button class="btn-add" onclick="openModal('hemsire')">+ Yeni Hemşire</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>TC</th><th>Ad Soyad</th><th>Bölüm</th><th>Vardiya</th><th></th></tr></thead>
+          <tbody id="tbl-hemsireler"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- MUAYENELER -->
+    <div id="page-muayeneler" class="page">
+      <div class="page-header">
+        <div><h2>Muayeneler</h2><p id="muayene-count">Yükleniyor…</p></div>
+        <button class="btn-add" onclick="openModal('muayene')">+ Yeni Muayene</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Tarih</th><th>Hasta</th><th>Doktor</th><th>Tanı</th><th>Tedavi</th><th></th></tr></thead>
+          <tbody id="tbl-muayeneler"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ── MODALS ── -->
+
+<!-- Hasta Modal -->
+<div class="modal-bg" id="modal-hasta">
+  <div class="modal">
+    <h3>Yeni Hasta Ekle</h3>
+    <div class="form-grid">
+      <div class="field span2"><label>TC Kimlik No</label><input id="h-tc" placeholder="11 haneli TC" maxlength="11"></div>
+      <div class="field"><label>Ad</label><input id="h-ad" placeholder="Ad"></div>
+      <div class="field"><label>Soyad</label><input id="h-soyad" placeholder="Soyad"></div>
+      <div class="field"><label>Doğum Tarihi</label><input id="h-dogum" type="date"></div>
+      <div class="field"><label>Cinsiyet</label>
+        <select id="h-cinsiyet"><option value="E">Erkek</option><option value="K">Kadın</option></select>
+      </div>
+      <div class="field"><label>Kan Grubu</label>
+        <select id="h-kan">
+          <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+          <option>AB+</option><option>AB-</option><option>0+</option><option>0-</option>
+        </select>
+      </div>
+      <div class="field"><label>Telefon</label><input id="h-tel" placeholder="05XX…"></div>
+      <div class="field span2"><label>Bölüm</label><select id="h-bolum"></select></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('hasta')">İptal</button>
+      <button class="btn-save" onclick="saveHasta()">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- Doktor Modal -->
+<div class="modal-bg" id="modal-doktor">
+  <div class="modal">
+    <h3>Yeni Doktor Ekle</h3>
+    <div class="form-grid">
+      <div class="field"><label>Ad</label><input id="d-ad" placeholder="Ad"></div>
+      <div class="field"><label>Soyad</label><input id="d-soyad" placeholder="Soyad"></div>
+      <div class="field"><label>Unvan</label>
+        <select id="d-unvan">
+          <option>Dr.</option><option>Uzm. Dr.</option><option>Doç. Dr.</option><option>Prof. Dr.</option>
+        </select>
+      </div>
+      <div class="field"><label>Uzmanlık</label><input id="d-uzmanlik" placeholder="Kardiyoloji…"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('doktor')">İptal</button>
+      <button class="btn-save" onclick="saveDoktor()">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hemşire Modal -->
+<div class="modal-bg" id="modal-hemsire">
+  <div class="modal">
+    <h3>Yeni Hemşire Ekle</h3>
+    <div class="form-grid">
+      <div class="field span2"><label>TC Kimlik No</label><input id="hs-tc" placeholder="11 haneli TC" maxlength="11"></div>
+      <div class="field"><label>Ad</label><input id="hs-ad" placeholder="Ad"></div>
+      <div class="field"><label>Soyad</label><input id="hs-soyad" placeholder="Soyad"></div>
+      <div class="field"><label>Vardiya</label>
+        <select id="hs-vardiya"><option>Sabah</option><option>Aksam</option><option>Gece</option></select>
+      </div>
+      <div class="field"><label>Bölüm</label><select id="hs-bolum"></select></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('hemsire')">İptal</button>
+      <button class="btn-save" onclick="saveHemsire()">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- Muayene Modal -->
+<div class="modal-bg" id="modal-muayene">
+  <div class="modal">
+    <h3>Yeni Muayene Ekle</h3>
+    <div class="form-grid">
+      <div class="field"><label>Hasta (TC)</label><select id="m-hasta"></select></div>
+      <div class="field"><label>Doktor</label><select id="m-doktor"></select></div>
+      <div class="field span2"><label>Tanı</label><input id="m-tani" placeholder="Tanı bilgisi"></div>
+      <div class="field span2"><label>Tedavi</label><textarea id="m-tedavi" placeholder="Uygulanan tedavi"></textarea></div>
+      <div class="field span2"><label>Tarih</label><input id="m-tarih" type="date"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('muayene')">İptal</button>
+      <button class="btn-save" onclick="saveMuayene()">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'api.php';
+
+// ── NAVİGASYON ────────────────────────────────────────────────
+function goPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelector(`[onclick="goPage('${name}')"]`).classList.add('active');
+  if (name === 'dashboard')   loadDashboard();
+  if (name === 'hastalar')    loadHastalar();
+  if (name === 'doktorlar')   loadDoktorlar();
+  if (name === 'hemsireler')  loadHemsireler();
+  if (name === 'muayeneler')  loadMuayeneler();
+}
+
+// ── API HELPER ────────────────────────────────────────────────
+async function api(action, body = null) {
+  const opts = body
+    ? { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) }
+    : { method: 'GET' };
+  const r = await fetch(`${API}?action=${action}`, opts);
+  return r.json();
+}
+
+// ── TOAST ─────────────────────────────────────────────────────
+function toast(msg, type = 'ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast show ${type}`;
+  setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ── DASHBOARD ────────────────────────────────────────────────
+async function loadDashboard() {
+  const [h, d, hs, m] = await Promise.all([
+    api('get_hastalar'), api('get_doktorlar'),
+    api('get_hemsireler'), api('get_muayeneler')
+  ]);
+  document.getElementById('stat-hasta').textContent   = h.length;
+  document.getElementById('stat-doktor').textContent  = d.length;
+  document.getElementById('stat-hemsire').textContent = hs.length;
+  document.getElementById('stat-muayene').textContent = m.length;
+
+  document.getElementById('dash-muayene').innerHTML = m.slice(0,5).map(x => `
+    <tr>
+      <td><span class="badge badge-blue">${x.Tarih}</span></td>
+      <td>${x.Hasta}</td>
+      <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.Tani}</td>
+    </tr>`).join('');
+
+  document.getElementById('dash-hasta').innerHTML = h.slice(0,5).map(x => `
+    <tr>
+      <td>${x.Ad} ${x.Soyad}</td>
+      <td><span class="badge badge-purple">${x.Kan_Grubu}</span></td>
+      <td>${x.Bolum}</td>
+    </tr>`).join('');
+}
+
+// ── HASTALAR ─────────────────────────────────────────────────
+async function loadHastalar() {
+  const data = await api('get_hastalar');
+  document.getElementById('hasta-count').textContent = `${data.length} kayıt`;
+  document.getElementById('tbl-hastalar').innerHTML = data.length ? data.map(h => `
+    <tr>
+      <td><code style="font-family:DM Mono;font-size:12px;color:var(--muted)">${h.TC}</code></td>
+      <td><strong>${h.Ad} ${h.Soyad}</strong></td>
+      <td>${h.Dogum_Tarihi}</td>
+      <td><span class="badge ${h.Cinsiyet==='E'?'badge-blue':'badge-red'}">${h.Cinsiyet==='E'?'Erkek':'Kadın'}</span></td>
+      <td><span class="badge badge-purple">${h.Kan_Grubu}</span></td>
+      <td>${h.Telefon}</td>
+      <td>${h.Bolum}</td>
+      <td><button class="btn-del" onclick="delHasta('${h.TC}')">Sil</button></td>
+    </tr>`).join('') : '<tr><td colspan="8" class="empty">Kayıt bulunamadı</td></tr>';
+}
+
+async function delHasta(tc) {
+  if (!confirm('Bu hastayı silmek istediğinizden emin misiniz?')) return;
+  await fetch(`${API}?action=delete_hasta&tc=${tc}`);
+  toast('Hasta silindi'); loadHastalar();
+}
+
+async function saveHasta() {
+  const body = {
+    TC: document.getElementById('h-tc').value.trim(),
+    Bolum_ID: document.getElementById('h-bolum').value,
+    Ad: document.getElementById('h-ad').value.trim(),
+    Soyad: document.getElementById('h-soyad').value.trim(),
+    Dogum_Tarihi: document.getElementById('h-dogum').value,
+    Cinsiyet: document.getElementById('h-cinsiyet').value,
+    Kan_Grubu: document.getElementById('h-kan').value,
+    Telefon: document.getElementById('h-tel').value.trim(),
+  };
+  if (!body.TC || !body.Ad || !body.Soyad) { toast('Zorunlu alanları doldurun','err'); return; }
+  const r = await api('add_hasta', body);
+  if (r.error) { toast(r.error,'err'); return; }
+  toast('Hasta eklendi ✓'); closeModal('hasta'); loadHastalar();
+}
+
+// ── DOKTORLAR ─────────────────────────────────────────────────
+async function loadDoktorlar() {
+  const data = await api('get_doktorlar');
+  document.getElementById('doktor-count').textContent = `${data.length} kayıt`;
+  document.getElementById('tbl-doktorlar').innerHTML = data.length ? data.map(d => `
+    <tr>
+      <td><code style="font-family:DM Mono;font-size:12px;color:var(--muted)">${d.Doktor_ID}</code></td>
+      <td><strong>${d.Unvan} ${d.Ad} ${d.Soyad}</strong></td>
+      <td><span class="badge badge-green">${d.Uzmanlik}</span></td>
+      <td><button class="btn-del" onclick="delDoktor(${d.Doktor_ID})">Sil</button></td>
+    </tr>`).join('') : '<tr><td colspan="4" class="empty">Kayıt bulunamadı</td></tr>';
+}
+
+async function delDoktor(id) {
+  if (!confirm('Bu doktoru silmek istediğinizden emin misiniz?')) return;
+  await fetch(`${API}?action=delete_doktor&id=${id}`);
+  toast('Doktor silindi'); loadDoktorlar();
+}
+
+async function saveDoktor() {
+  const body = {
+    Ad: document.getElementById('d-ad').value.trim(),
+    Soyad: document.getElementById('d-soyad').value.trim(),
+    Unvan: document.getElementById('d-unvan').value,
+    Uzmanlik: document.getElementById('d-uzmanlik').value.trim(),
+  };
+  if (!body.Ad || !body.Soyad || !body.Uzmanlik) { toast('Zorunlu alanları doldurun','err'); return; }
+  const r = await api('add_doktor', body);
+  if (r.error) { toast(r.error,'err'); return; }
+  toast('Doktor eklendi ✓'); closeModal('doktor'); loadDoktorlar();
+}
+
+// ── HEMŞİRELER ────────────────────────────────────────────────
+async function loadHemsireler() {
+  const data = await api('get_hemsireler');
+  document.getElementById('hemsire-count').textContent = `${data.length} kayıt`;
+  const colors = {Sabah:'badge-yellow', Aksam:'badge-blue', Gece:'badge-purple'};
+  document.getElementById('tbl-hemsireler').innerHTML = data.length ? data.map(h => `
+    <tr>
+      <td><code style="font-family:DM Mono;font-size:12px;color:var(--muted)">${h.Hemsire_ID}</code></td>
+      <td><code style="font-family:DM Mono;font-size:12px;color:var(--muted)">${h.TC}</code></td>
+      <td><strong>${h.Ad} ${h.Soyad}</strong></td>
+      <td>${h.Bolum}</td>
+      <td><span class="badge ${colors[h.Vardiya]||'badge-blue'}">${h.Vardiya}</span></td>
+      <td><button class="btn-del" onclick="delHemsire(${h.Hemsire_ID})">Sil</button></td>
+    </tr>`).join('') : '<tr><td colspan="6" class="empty">Kayıt bulunamadı</td></tr>';
+}
+
+async function delHemsire(id) {
+  if (!confirm('Bu hemşireyi silmek istediğinizden emin misiniz?')) return;
+  await fetch(`${API}?action=delete_hemsire&id=${id}`);
+  toast('Hemşire silindi'); loadHemsireler();
+}
+
+async function saveHemsire() {
+  const body = {
+    TC: document.getElementById('hs-tc').value.trim(),
+    Bolum_ID: document.getElementById('hs-bolum').value,
+    Ad: document.getElementById('hs-ad').value.trim(),
+    Soyad: document.getElementById('hs-soyad').value.trim(),
+    Vardiya: document.getElementById('hs-vardiya').value,
+  };
+  if (!body.TC || !body.Ad || !body.Soyad) { toast('Zorunlu alanları doldurun','err'); return; }
+  const r = await api('add_hemsire', body);
+  if (r.error) { toast(r.error,'err'); return; }
+  toast('Hemşire eklendi ✓'); closeModal('hemsire'); loadHemsireler();
+}
+
+// ── MUAYENELER ────────────────────────────────────────────────
+async function loadMuayeneler() {
+  const data = await api('get_muayeneler');
+  document.getElementById('muayene-count').textContent = `${data.length} kayıt`;
+  document.getElementById('tbl-muayeneler').innerHTML = data.length ? data.map(m => `
+    <tr>
+      <td><code style="font-family:DM Mono;font-size:12px;color:var(--muted)">${m.Muayene_ID}</code></td>
+      <td><span class="badge badge-blue">${m.Tarih}</span></td>
+      <td>${m.Hasta}</td>
+      <td>${m.Doktor}</td>
+      <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m.Tani}</td>
+      <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)">${m.Tedavi}</td>
+      <td><button class="btn-del" onclick="delMuayene(${m.Muayene_ID})">Sil</button></td>
+    </tr>`).join('') : '<tr><td colspan="7" class="empty">Kayıt bulunamadı</td></tr>';
+}
+
+async function delMuayene(id) {
+  if (!confirm('Bu muayeneyi silmek istediğinizden emin misiniz?')) return;
+  await fetch(`${API}?action=delete_muayene&id=${id}`);
+  toast('Muayene silindi'); loadMuayeneler();
+}
+
+async function saveMuayene() {
+  const body = {
+    Doktor_ID: document.getElementById('m-doktor').value,
+    Hasta_TC: document.getElementById('m-hasta').value,
+    Tani: document.getElementById('m-tani').value.trim(),
+    Tedavi: document.getElementById('m-tedavi').value.trim(),
+    Tarih: document.getElementById('m-tarih').value,
+  };
+  if (!body.Tani || !body.Tarih) { toast('Zorunlu alanları doldurun','err'); return; }
+  const r = await api('add_muayene', body);
+  if (r.error) { toast(r.error,'err'); return; }
+  toast('Muayene eklendi ✓'); closeModal('muayene'); loadMuayeneler();
+}
+
+// ── MODAL ─────────────────────────────────────────────────────
+async function openModal(type) {
+  const bolumler = await api('get_bolumler');
+  const opts = bolumler.map(b => `<option value="${b.Bolum_ID}">${b.Ad}</option>`).join('');
+
+  if (type === 'hasta') {
+    document.getElementById('h-bolum').innerHTML = opts;
+    document.getElementById('h-tc').value = '';
+    document.getElementById('h-ad').value = '';
+    document.getElementById('h-soyad').value = '';
+    document.getElementById('h-dogum').value = '';
+    document.getElementById('h-tel').value = '';
+  }
+  if (type === 'hemsire') {
+    document.getElementById('hs-bolum').innerHTML = opts;
+    document.getElementById('hs-tc').value = '';
+    document.getElementById('hs-ad').value = '';
+    document.getElementById('hs-soyad').value = '';
+  }
+  if (type === 'muayene') {
+    const [hastalar, doktorlar] = await Promise.all([api('get_hastalar'), api('get_doktorlar')]);
+    document.getElementById('m-hasta').innerHTML =
+      hastalar.map(h => `<option value="${h.TC}">${h.Ad} ${h.Soyad} (${h.TC})</option>`).join('');
+    document.getElementById('m-doktor').innerHTML =
+      doktorlar.map(d => `<option value="${d.Doktor_ID}">${d.Unvan} ${d.Ad} ${d.Soyad}</option>`).join('');
+    document.getElementById('m-tani').value = '';
+    document.getElementById('m-tedavi').value = '';
+    document.getElementById('m-tarih').value = new Date().toISOString().split('T')[0];
+  }
+  if (type === 'doktor') {
+    document.getElementById('d-ad').value = '';
+    document.getElementById('d-soyad').value = '';
+    document.getElementById('d-uzmanlik').value = '';
+  }
+  document.getElementById(`modal-${type}`).classList.add('open');
+}
+
+function closeModal(type) {
+  document.getElementById(`modal-${type}`).classList.remove('open');
+}
+
+// Dışarı tıklayınca kapat
+document.querySelectorAll('.modal-bg').forEach(bg => {
+  bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('open'); });
+});
+
+// ── BAŞLAT ────────────────────────────────────────────────────
+loadDashboard();
+</script>
+</body>
+</html>
